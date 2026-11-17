@@ -1,3 +1,5 @@
+import random
+
 
 NORTH = 1
 EAST = 2
@@ -54,21 +56,26 @@ def get_neighbors(grid: list[list[int]], x: int,
     if is_valid_cell(grid, x, y + 1):
         south = (x, y + 1)
         neighbor.append(south)
-    if is_valid_cell(grid, x, y - 1):
+    if is_valid_cell(grid, x - 1, y):
         west = (x - 1, y)
         neighbor.append(west)
     if is_valid_cell(grid, x + 1, y):
         east = (x + 1, y)
         neighbor.append(east)
-    if is_valid_cell(grid, x - 1, y):
+    if is_valid_cell(grid, x, y - 1):
         north = (x, y - 1)
         neighbor.append(north)
     return neighbor
 
 
+def choose_neighbor(neighbor: list[tuple[int, int]]) -> tuple[int, int] | None:
+    random_choose = random.choice(neighbor)
+    return random_choose
+
+
 def main() -> None:
 
-    grid = create_grid(4, 4)
+    grid = create_grid(3, 3)
 
     print(grid)
     print("wall opening...")
@@ -77,7 +84,11 @@ def main() -> None:
     connect_cells(grid, 2, 2)
     print(grid)
     print("geting neighbors...")
+    print(get_neighbors(grid, 0, 0))
     print(get_neighbors(grid, 1, 1))
+    print(get_neighbors(grid, 2, 2))
+    rndm = choose_neighbor(get_neighbors(grid, 0, 0))
+    print(rndm)
 
 
 main()
