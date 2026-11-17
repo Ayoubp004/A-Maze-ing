@@ -4,6 +4,8 @@
 
 void factory(int number)
 {
+    if (number <= 0)
+        return;
     int i = 2;
     int first = 1;
     while (number != 1)
