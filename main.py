@@ -69,26 +69,328 @@ def get_neighbors(grid: list[list[int]], x: int,
 
 
 def choose_neighbor(neighbor: list[tuple[int, int]]) -> tuple[int, int] | None:
+    if not neighbor:
+        return None
     random_choose = random.choice(neighbor)
     return random_choose
 
 
+def get_unvisited_neighbors(
+        neighbors: list[tuple[int, int]],
+        visited: set[tuple[int, int]],
+) -> list[tuple[int, int]]:
+    unvisited: list[tuple[int, int]] = []
+    for n in neighbors:
+        if n not in visited:
+            unvisited.append(n)
+    return unvisited
+
+
+def get_direction(current: tuple[int, int],
+                  neighbor: tuple[int, int]) -> int | None:
+    x1, y1 = current
+    x2, y2 = neighbor
+    x = x1 - x2
+    y = y1 - y2
+    if (abs(x) == 1 and y == 0):
+        if x > 0:
+            return 8
+        elif x < 0:
+            return 2
+    if (abs(y) == 1 and x == 0):
+        if y > 0:
+            return 1
+        elif y < 0:
+            return 4
+    if (y == 0 and x == 0):
+        return 0
+    return None
+
+
+def get_opposite_direction(direction: int) -> int:
+    if direction == 0:
+        return 0
+    if direction == 1:
+        return 4
+    if direction == 2:
+        return 8
+    if direction == 4:
+        return 1
+    if direction == 8:
+        return 2
+
+
+def connect_two_cells(grid: list[list[int]],
+                      current: tuple[int, int],
+                      neighbor: tuple[int, int]) -> None:
+    direction = get_direction(current, neighbor)
+    if (direction is None or direction == 0):
+        return
+    opposite = get_opposite_direction(direction)
+    x1, y1 = current
+    x2, y2 = neighbor
+    if (is_valid_cell(grid, x1, y1) and (is_valid_cell(grid, x2, y2))):
+        remove_wall(grid, x1, y1, direction)
+        remove_wall(grid, x2, y2, opposite)
+
+
+def mark_visited(visited: set[tuple[int, int]],
+                 current: tuple[int, int]) -> None:
+    visited.add(current)
+
+
+def is_visited(visited: set[tuple[int, int]],
+               current: tuple[int, int]) -> bool:
+    if current in visited:
+        return True
+    return False
+
+
+def get_start_cell(width: int, height: int) -> tuple[int, int]:
+    x = random.randrange(width)
+    y = random.randrange(height)
+    coordination = (x, y)
+    return coordination
+
+
+def has_wall(cell: int, direction: int) -> bool:
+    if (cell & direction) != 0:
+        return True
+    return False
+
+
+def initialize_maze(width, height) -> tuple[
+    list[list[int]],
+    tuple[int, int],
+    set[tuple[int, int]]
+]:
+    grid = create_grid(width, height)
+    start = get_start_cell(width, height)
+    visited = set()
+    mark_visited(visited, start)
+    return grid, start, visited
+
+
+def render_maze(grid: list[list[int]],
+                entry: tuple[int, int],
+                exit: tuple[int, int]) -> None:
+    height = len(grid)
+    for y in range(height):
+        for cell in grid[y]:
+            if has_wall(cell, NORTH):
+                print("+---", end="")
+            else:
+                print("+   ", end="")
+        print("+")
+
+        for x, cell in enumerate(grid[y]):
+            if has_wall(cell, WEST):
+                print("|", end="")
+            else:
+                print(" ", end="")
+
+            if (x, y) == entry:
+                print(" E ", end="")
+            elif (x, y) == exit:
+                print(" X ", end="")
+            else:
+                print("   ", end="")
+
+        cell = grid[y][-1]
+        if has_wall(cell, EAST):
+            print("|", end="")
+        else:
+            print(" ", end="")
+        print()
+
+    for cell in grid[-1]:
+        if has_wall(cell, SOUTH):
+            print("+---", end="")
+        else:
+            print("+   ", end="")
+    print("+")
+
+
+def get_accessible_neighbors(grid: list[list[int]],
+                             x: int,
+                             y: int) -> list[tuple[int, int]]:
+    neighbors = get_neighbors(grid, x, y)
+    accessible_neighbors: list[tuple[int, int]] = []
+    cell = grid[y][x]
+    for n in neighbors:
+        current = (x, y)
+        direction = get_direction(current, n)
+        if direction is None:
+            continue
+        if not has_wall(cell, direction):
+            accessible_neighbors.append(n)
+    return accessible_neighbors
+
+
+def bfs(grid: list[list[int]], entry: tuple[int, int], exit: tuple[int, int]) -> None:
+    queue: deque[tuple[int, int]] = deque ()
+    queue.append(entry)
+    
+
+
+def reading(file_name: str) -> dict[str, str] | None:
+    try:
+        with open(file_name, "r") as file:
+            result: dict[str, str] = {}
+            for line in file:
+                line = line.strip()
+                if line == "" or line.startswith('#'):
+                    continue
+                line = line.split("=")
+                result[line[0]] = line[1]
+    except FileNotFoundError as error:
+        print(error)
+        return None
+    except PermissionError as error:
+        print(error)
+        return None
+    except IsADirectoryError as error:
+        print(error)
+        return None
+    return result
+
+
 def main() -> None:
 
-    grid = create_grid(3, 3)
+    config = reading("config.txt")
+    if config is None:
+        return
+
+    width = int(config["WIDTH"])
+    height = int(config["HEIGHT"])
+
+    grid, start, visited = initialize_maze(width, height)
+
+    x, y = config["ENTRY"].split(",")
+    x = int(x)
+    y = int(y)
+    if is_valid_cell(grid, x, y):
+        entry = (x, y)
+    else:
+        print("Invalid ENTRY coordinates")
+        return
+    x, y = config["EXIT"].split(",")
+    x = int(x)
+    y = int(y)
+    if is_valid_cell(grid, x, y):
+        exit = (x, y)
+    else:
+        print("Invalid EXIT coordinates")
+        return
+    if entry == exit:
+        print("ENTRY and EXIT cannot be the same")
+        return
+
+    print(f"WIDTH: {width}")
+    print(f"HEIGHT: {height}")
+    print(entry)
+    print(exit)
+    opperations = 0
+    #print(grid)
+    current = start
+    #print(f"start {current}")
+    stack = []
+    while len(visited) < width * height:
+        x, y = current
+        neighbors = get_neighbors(grid, x, y)
+        unvisited_neighbors = get_unvisited_neighbors(neighbors, visited)
+        random_neighbor = choose_neighbor(unvisited_neighbors)
+        if random_neighbor is not None:
+            stack.append(current)
+            connect_two_cells(grid, current, random_neighbor)
+            mark_visited(visited, random_neighbor)
+            current = random_neighbor
+            opperations = opperations + 1
+        else:
+            if stack:
+                current = stack.pop()
+    print(f"Operations {opperations}")
+    print(f"visited : {len(visited)}/{width * height}")
+    #print(grid)
+    directions = [NORTH, EAST, SOUTH, WEST]
+    for n in range(0, height):
+        for m in range(0, width):
+            for j in directions:
+                wall = has_wall(grid[n][m], j)
+                #print(f"wall ({m}, {n}) | direction {j} | wall: {wall}")
+    render_maze(grid, entry, exit)
+    accessible_neighbors = get_accessible_neighbors(grid, 0, 0)
+    print(accessible_neighbors)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def main_test():
+
+    grid, start, visited = initialize_maze(3, 4)
 
     print(grid)
+    x, y = start
+    neighbors = get_neighbors(grid, 1, 1)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     print("wall opening...")
     connect_cells(grid, 1, 1)
     connect_down(grid, 2, 1)
     connect_cells(grid, 2, 2)
     print(grid)
     print("geting neighbors...")
+    neighbors = get_neighbors(grid, 1, 1)
     print(get_neighbors(grid, 0, 0))
     print(get_neighbors(grid, 1, 1))
     print(get_neighbors(grid, 2, 2))
     rndm = choose_neighbor(get_neighbors(grid, 0, 0))
     print(rndm)
+    print(f"visited: {visited}")
+    unvisited = get_unvisited_neighbors(neighbors, visited)
+    print(f"unvisited neighbors: {unvisited}")
+    direction = get_direction((1, 1), (1, 2))
+    print(direction)
+    connect_two_cells(grid, (0, 0), (1, 0))
+    print(grid)
+    print(f"start: {start}")   
+
 
 
 main()
