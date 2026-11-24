@@ -1,4 +1,5 @@
 import random
+from collections import deque
 
 
 NORTH = 1
@@ -227,10 +228,26 @@ def get_accessible_neighbors(grid: list[list[int]],
     return accessible_neighbors
 
 
-def bfs(grid: list[list[int]], entry: tuple[int, int], exit: tuple[int, int]) -> None:
-    queue: deque[tuple[int, int]] = deque ()
+def bfs(grid: list[list[int]],
+        entry: tuple[int, int],
+        exit: tuple[int, int]) -> None:
+    queue: deque[tuple[int, int]] = deque()
     queue.append(entry)
-    
+    visited: set[tuple[int, int]] = set()
+    visited.add(entry)
+    while queue:
+        current = queue.popleft()
+        x, y = current
+        neighbors = get_accessible_neighbors(grid, x, y)
+        for neighbor in neighbors:
+            if neighbor not in visited:
+                visited.add(neighbor)
+                queue.append(neighbor)
+        if neighbor == exit:
+            print("EXIT reached!")
+            return
+        print(current)
+    return
 
 
 def reading(file_name: str) -> dict[str, str] | None:
