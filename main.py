@@ -235,18 +235,29 @@ def bfs(grid: list[list[int]],
     queue.append(entry)
     visited: set[tuple[int, int]] = set()
     visited.add(entry)
+    parents: dict[tuple[int, int], tuple[int, int]] = {}
     while queue:
         current = queue.popleft()
         x, y = current
         neighbors = get_accessible_neighbors(grid, x, y)
         for neighbor in neighbors:
             if neighbor not in visited:
+                parents[neighbor] = current
                 visited.add(neighbor)
                 queue.append(neighbor)
-        if neighbor == exit:
+        if current == exit:
             print("EXIT reached!")
-            return
-        print(current)
+            break
+    print(current)
+    print(f"Parentd: {parents}")
+
+    current = exit
+    path = []
+    while (current != entry):
+        path.append(current)
+        current = parents[current]
+    path.append(entry)
+    print(path)
     return
 
 
@@ -338,7 +349,7 @@ def main() -> None:
     render_maze(grid, entry, exit)
     accessible_neighbors = get_accessible_neighbors(grid, 0, 0)
     print(accessible_neighbors)
-
+    bfs(grid, entry, exit)
 
 
 
