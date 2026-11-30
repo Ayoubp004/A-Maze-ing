@@ -165,16 +165,21 @@ def initialize_maze(width, height) -> tuple[
     tuple[int, int],
     set[tuple[int, int]]
 ]:
+    reserved = get_reserved_cells(width, height)
     grid = create_grid(width, height)
     start = get_start_cell(width, height)
+    while start in reserved:
+        start = get_start_cell(width, height)
     visited = set()
+    visited.update()
     mark_visited(visited, start)
     return grid, start, visited
 
 
 def render_maze(grid: list[list[int]],
                 entry: tuple[int, int],
-                exit: tuple[int, int]) -> None:
+                exit: tuple[int, int],
+                path: list[tuple[int, int]]) -> None:
     height = len(grid)
     for y in range(height):
         for cell in grid[y]:
@@ -194,6 +199,8 @@ def render_maze(grid: list[list[int]],
                 print(" E ", end="")
             elif (x, y) == exit:
                 print(" X ", end="")
+            elif (x, y) in path:
+                print(" * ", end="")
             else:
                 print("   ", end="")
 
@@ -230,7 +237,7 @@ def get_accessible_neighbors(grid: list[list[int]],
 
 def bfs(grid: list[list[int]],
         entry: tuple[int, int],
-        exit: tuple[int, int]) -> None:
+        exit: tuple[int, int]) -> list[tuple[int, int]]:
     queue: deque[tuple[int, int]] = deque()
     queue.append(entry)
     visited: set[tuple[int, int]] = set()
@@ -248,17 +255,50 @@ def bfs(grid: list[list[int]],
         if current == exit:
             print("EXIT reached!")
             break
-    print(current)
-    print(f"Parentd: {parents}")
-
     current = exit
-    path = []
+    path: list[tuple[int, int]] = []
     while (current != entry):
         path.append(current)
         current = parents[current]
     path.append(entry)
     print(path)
-    return
+    rev_path: list[tuple[int, int]] = reverse_path(path)
+    return rev_path
+
+
+def reverse_path(path: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    path.reverse()
+    return path
+
+
+def get_reserved_cells(width: int, height: int) -> set[tuple[int, int]]:
+    cells: set[tuple[int, int]] = set()
+    cells.add((0, 0))
+    cells.add((0, 1))
+    cells.add((2, 0))
+    cells.add((2, 1))
+    cells.add((2, 2))
+    cells.add((1, 2))
+    cells.add((2, 3))
+    cells.add((2, 4))
+    cells.add((0, 2))
+    cells.add((4, 0))
+    cells.add((5, 0))
+    cells.add((6, 0))
+    cells.add((6, 1))
+    cells.add((6, 2))
+    cells.add((5, 2))
+    cells.add((4, 2))
+    cells.add((4, 3))
+    cells.add((4, 4))
+    cells.add((5, 4))
+    cells.add((6, 4))
+    offset_x = (width - 7) // 2
+    offset_y = (height - 5) // 2
+    reversed: set[tuple[int, int]] = set()
+    for x, y in cells:
+        reversed.add((x + offset_x, y + offset_y))
+    return reversed
 
 
 def reading(file_name: str) -> dict[str, str] | None:
@@ -319,9 +359,11 @@ def main() -> None:
     print(entry)
     print(exit)
     opperations = 0
-    #print(grid)
+
+    reserved = get_reserved_cells(width, height)
+    visited.update(reserved)
+
     current = start
-    #print(f"start {current}")
     stack = []
     while len(visited) < width * height:
         x, y = current
@@ -346,7 +388,8 @@ def main() -> None:
             for j in directions:
                 wall = has_wall(grid[n][m], j)
                 #print(f"wall ({m}, {n}) | direction {j} | wall: {wall}")
-    render_maze(grid, entry, exit)
+    path = bfs(grid, entry, exit)
+    render_maze(grid, entry, exit, path)
     accessible_neighbors = get_accessible_neighbors(grid, 0, 0)
     print(accessible_neighbors)
     bfs(grid, entry, exit)
