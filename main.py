@@ -52,7 +52,7 @@ def is_valid_cell(grid: list[list[int]], x: int, y: int) -> bool:
 def get_neighbors(grid: list[list[int]], x: int,
                   y: int) -> list[tuple[int, int]]:
     if not is_valid_cell(grid, x, y):
-            return []
+        return []
     neighbor = []
     if is_valid_cell(grid, x, y + 1):
         south = (x, y + 1)
@@ -160,6 +160,27 @@ def has_wall(cell: int, direction: int) -> bool:
     return False
 
 
+def get_closed_neighbors(grid: list[list[int]],
+                         reserved: set[tuple[int, int]],
+                         x: int,
+                         y: int) -> list[tuple[int, int]]:
+    reserved = get_reserved_cells()
+    current = (x, y)
+    if current in reserved:
+        return []
+    neighbors = get_neighbors(grid, x, y)
+    closed_neighbors: list[tuple[int, int]] = []
+    cell = grid[y][x]
+    for neighbor in neighbors:
+        if neighbor not in reserved:
+            direction = get_direction(current, neighbor)
+            if direction is None:
+                continue
+            if has_wall(cell, direction):
+                closed_neighbors.append(neighbor)
+    return closed_neighbors
+
+
 def initialize_maze(width, height) -> tuple[
     list[list[int]],
     tuple[int, int],
@@ -171,7 +192,7 @@ def initialize_maze(width, height) -> tuple[
     while start in reserved:
         start = get_start_cell(width, height)
     visited = set()
-    visited.update()
+    visited.update(reserved)
     mark_visited(visited, start)
     return grid, start, visited
 
@@ -184,14 +205,14 @@ def render_maze(grid: list[list[int]],
     for y in range(height):
         for cell in grid[y]:
             if has_wall(cell, NORTH):
-                print("+---", end="")
+                print("╋━━━", end="")
             else:
-                print("+   ", end="")
-        print("+")
+                print("╋   ", end="")
+        print("╋")
 
         for x, cell in enumerate(grid[y]):
             if has_wall(cell, WEST):
-                print("|", end="")
+                print("┃", end="")
             else:
                 print(" ", end="")
 
@@ -201,22 +222,24 @@ def render_maze(grid: list[list[int]],
                 print(" X ", end="")
             elif (x, y) in path:
                 print(" * ", end="")
+            elif (cell == 15):
+                print("\033[35m███\033[0m", end="")
             else:
                 print("   ", end="")
 
         cell = grid[y][-1]
         if has_wall(cell, EAST):
-            print("|", end="")
+            print("┃", end="")
         else:
             print(" ", end="")
         print()
 
     for cell in grid[-1]:
         if has_wall(cell, SOUTH):
-            print("+---", end="")
+            print("╋━━━", end="")
         else:
-            print("+   ", end="")
-    print("+")
+            print("╋   ", end="")
+    print("╋")
 
 
 def get_accessible_neighbors(grid: list[list[int]],
@@ -266,6 +289,83 @@ def bfs(grid: list[list[int]],
     return rev_path
 
 
+def create_cycle(grid: list[list[int]],
+                 reserved: set[tuple[int, int]],
+                 width: int, height: int) -> bool:
+    start = get_start_cell(width, height)
+    x, y = start
+    closed_neighbors = get_closed_neighbors(grid, reserved, x, y)
+    neighbor = choose_neighbor(closed_neighbors)
+    attemps = 0
+    while neighbor is None and attemps < 100:
+        start = get_start_cell(width, height)
+        x, y = start
+        closed_neighbors = get_closed_neighbors(grid, reserved, x, y)
+        neighbor = choose_neighbor(closed_neighbors)
+        attemps += 1
+    if neighbor is not None:
+        connect_two_cells(grid, start, neighbor)
+        if has_open_area(grid, width, height):
+            disconnect_two_cells(grid, start, neighbor)
+            return False
+        return True
+    return False
+
+
+def create_cycles(grid: list[list[int]],
+                  reserved: set[tuple[int, int]],
+                  width: int, height: int,
+                  count: int) -> int:
+    created = 0
+    attempts = 0
+    while created < count and attempts < 100:
+        if create_cycle(grid, reserved, width, height):
+            created += 1
+        attempts += 1
+    return created
+
+
+def is_open_area(grid: list[list[int]],
+                 x: int, y: int,
+                 width: int, height: int) -> bool:
+
+    if x + 2 < width and y + 2 < height:
+        for i in range(0, 3):
+            for j in range(0, 3):
+                cell = grid[y + j][x + i]
+                if has_wall(cell, EAST) and i < 2:
+                    return False
+                if has_wall(cell, SOUTH) and j < 2:
+                    return False
+        return True
+    return False
+
+
+def has_open_area(grid: list[list[int]],
+                  width: int, height: int) -> bool:
+    for x in range(0, width):
+        for y in range(0, height):
+            if is_open_area(grid, x, y, width, height):
+                return True
+
+    return False
+
+
+def add_wall(cell: int, direction: int) -> int:
+    return cell | direction
+
+
+def disconnect_two_cells(grid: list[list[int]],
+                         current: tuple[int, int],
+                         neighbor: tuple[int, int]) -> None:
+    direction = get_direction(current, neighbor)
+    opposite = get_opposite_direction(direction)
+    x1, y1 = current
+    x2, y2 = neighbor
+    grid[y1][x1] = add_wall(grid[y1][x1], direction)
+    grid[y2][x2] = add_wall(grid[y2][x2], opposite)
+
+
 def reverse_path(path: list[tuple[int, int]]) -> list[tuple[int, int]]:
     path.reverse()
     return path
@@ -275,8 +375,6 @@ def get_reserved_cells(width: int, height: int) -> set[tuple[int, int]]:
     cells: set[tuple[int, int]] = set()
     cells.add((0, 0))
     cells.add((0, 1))
-    cells.add((2, 0))
-    cells.add((2, 1))
     cells.add((2, 2))
     cells.add((1, 2))
     cells.add((2, 3))
@@ -361,7 +459,6 @@ def main() -> None:
     opperations = 0
 
     reserved = get_reserved_cells(width, height)
-    visited.update(reserved)
 
     current = start
     stack = []
