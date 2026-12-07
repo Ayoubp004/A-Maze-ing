@@ -72,47 +72,63 @@ def main() -> None:
     print(f"Config seed: {seed}")
     print(f"Object seed: {maze.seed}")
     print(maze.to_hex())
-    write_output(output, maze, entry, exit, path)
+    try:
+        write_output(output, maze, entry, exit, path)
+    except OSError as error:
+        print(error)
+        return
     show_path = True
     color = "Default"
     color_pattern = "Magenta"
     while True:
-        choise = get_choice()
-        if choise == "1":
+        choice = get_choice()
+        if choice not in ["1", "2", "3", "4"]:
+            print("Error: Invalid choice. "
+                  "Please choose between 1 and 4.")
+            continue
+        if choice == "1":
             maze.seed = None
             try:
                 maze.generate(maze_type)
+                path = maze.solve(entry, exit)
             except RuntimeError as error:
                 print(error)
                 return
-            path = maze.solve(entry, exit)
             render_maze(maze, entry, exit, path, show_path,
                         color, color_pattern)
-            write_output(output, maze, entry, exit, path)
-        elif choise == "2":
+            try:
+                write_output(output, maze, entry, exit, path)
+            except OSError as error:
+                print(error)
+                return
+        elif choice == "2":
             show_path = not show_path
             render_maze(maze, entry, exit, path, show_path,
                         color, color_pattern)
-        elif choise == "3":
+        elif choice == "3":
             menu_choice = get_color_choice()
+            if menu_choice not in ["1", "2", "0"]:
+                print("Error: Invalid choice. "
+                      "Please choose between 0 and 2.")
+                continue
             if menu_choice == "1":
-                color_choise = get_color_wall_choice()
-                if color_choise == "0":
+                color_choice = get_color_wall_choice()
+                if color_choice == "0":
                     continue
-                color = choose_color(color_choise, color, "Default")
+                color = choose_color(color_choice, color, "Default")
                 render_maze(maze, entry, exit, path, show_path,
                             color, color_pattern)
             elif menu_choice == "2":
-                color_choise = get_color_pattern_choice()
-                if color_choise == "0":
+                color_choice = get_color_pattern_choice()
+                if color_choice == "0":
                     continue
-                color_pattern = choose_color(color_choise,
+                color_pattern = choose_color(color_choice,
                                              color_pattern, "Magenta")
                 render_maze(maze, entry, exit, path, show_path,
                             color, color_pattern)
             elif menu_choice == "0":
                 continue
-        elif choise == "4":
+        elif choice == "4":
             break
 
 
