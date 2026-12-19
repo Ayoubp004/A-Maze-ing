@@ -2102,13 +2102,8 @@ AI assistance included:
 - Identifying potential logical errors.
 - Suggesting test cases and edge cases.
 - Assisting with exception handling.
-- Helping write and review docstrings.
-- Explaining Python packaging and virtual environments.
-- Assisting with the `pyproject.toml` configuration.
-- Guiding Makefile implementation.
 - Explaining static analysis and debugging tools.
 - Drafting and organizing project documentation.
-- Preparing technical questions for the defence.
 
 AI-generated suggestions were reviewed through implementation discussions, manual execution, debugging, and static analysis.
 
