@@ -1,5 +1,6 @@
 
 def reading(file_name: str) -> dict[str, str] | None:
+    """Read and validate the maze configuration file."""
     required_keys: list[str] = ["WIDTH", "HEIGHT", "ENTRY", "EXIT",
                                 "PERFECT", "OUTPUT_FILE"]
     allowed_keys: list[str] = required_keys + ["SEED"]
@@ -36,11 +37,15 @@ def reading(file_name: str) -> dict[str, str] | None:
                     print(f"Error: {n} must be an integer")
                     return None
             if int(result["WIDTH"]) <= 0:
-                raise ValueError("Error: WIDTH must be greater than 0")
+                raise ValueError("WIDTH must be greater than 0")
+            if int(result["WIDTH"]) >= 53:
+                raise ValueError("WIDTH must be smaller than 53")
             if int(result["HEIGHT"]) <= 0:
-                raise ValueError("Error: HEIGHT must be greater than 0")
+                raise ValueError("HEIGHT must be greater than 0")
+            if int(result["HEIGHT"]) >= 26:
+                raise ValueError("HEIGHT must be smaller than 26")
             if result["PERFECT"] not in bool_list:
-                raise ValueError("Error: PERFECT must be True or False")
+                raise ValueError("PERFECT must be True or False")
             width = int(result["WIDTH"])
             height = int(result["HEIGHT"])
             for n in position_list:
@@ -57,14 +62,8 @@ def reading(file_name: str) -> dict[str, str] | None:
                    or x_int >= width or y_int >= height):
                     raise ValueError(f"{n} is out of maze bounds")
             if positions["ENTRY"] == positions["EXIT"]:
-                raise ValueError("Error: ENTRY and EXIT must be different")
-    except FileNotFoundError as error:
-        print(error)
-        return None
-    except PermissionError as error:
-        print(error)
-        return None
-    except IsADirectoryError as error:
+                raise ValueError("ENTRY and EXIT must be different")
+    except OSError as error:
         print(error)
         return None
     except ValueError as error:

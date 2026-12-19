@@ -3,6 +3,7 @@ import os
 
 
 def clear_screen() -> None:
+    """Clear the terminal screen."""
     os.system("clear")
 
 
@@ -13,7 +14,7 @@ def render_maze(maze: MazeGenerator,
                 show_path: bool = True,
                 wall_color: str = "Default",
                 pattern_color: str = "Magenta") -> None:
-
+    """Display the maze, entry, exit and optional path with colors."""
     color: dict[str, str] = {
         "Red": "\033[31m",
         "Green": "\033[32m",
@@ -23,6 +24,7 @@ def render_maze(maze: MazeGenerator,
         "Cyan": "\033[36m",
         "Default": "\033[0m"
     }
+
     clear_screen()
     for y in range(maze.height):
         for cell in maze.grid[y]:
@@ -43,7 +45,7 @@ def render_maze(maze: MazeGenerator,
             elif (x, y) == exit:
                 print(" X ", end="")
             elif (x, y) in path and show_path:
-                print(" ■ ", end="")
+                print("\033[38;2;0;128;128m" + " ■ ", end="")
             elif (cell == 15):
                 print(color[pattern_color] + "███" + color["Default"], end="")
             else:
@@ -62,3 +64,6 @@ def render_maze(maze: MazeGenerator,
         else:
             print(color[wall_color] + "╋   " + color["Default"], end="")
     print(color[wall_color] + "╋" + color["Default"])
+    if not maze.reserved:
+        print("Warning: Maze is too small "
+              "to display the 42 pattern!!!")

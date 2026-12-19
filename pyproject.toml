@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mazegen"
+version = "1.0.0"
+description = "A reusable maze generation and solving library."
+readme = "mazegen/README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE.md"]
+
+authors = [
+    {name = "efresnil"},
+    {name = "abenich"}
+]
+dependencies = []
+
+[tool.setuptools]
+packages = ["mazegen"]
